@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vector Spaces — Advanced Topics</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap');
+:root { --bg:#0f0f13; --surface:#1a1a24; --border:#2a2a3a; --text:#e0e0e8; --muted:#8888a0; --teal:#64ffda; --amber:#d4a053; --rose:#ff6b9d; --blue:#60a5fa; --purple:#a78bfa; --green:#34d399; --teal-dim:rgba(100,255,218,0.12); --amber-dim:rgba(212,160,83,0.12); --rose-dim:rgba(255,107,157,0.12); }
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+header { text-align:center; padding:24px 20px 16px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,#14141c 0%,var(--bg) 100%); }
+header h1 { font-family:'Playfair Display',serif; font-size:2.1rem; font-weight:900; background:linear-gradient(135deg,var(--teal),var(--blue),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:-0.5px; }
+header p { color:var(--muted); margin-top:6px; font-size:0.92rem; }
+.tabs { display:flex; gap:4px; padding:12px 20px 0; max-width:1500px; margin:0 auto; border-bottom:1px solid var(--border); overflow-x:auto; }
+.tab-btn { padding:10px 16px; border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-size:0.84rem; font-weight:500; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+.tab-btn:hover { color:var(--text); border-color:var(--teal); }
+.tab-btn.active { background:var(--surface); color:var(--teal); border-color:var(--teal); border-bottom-color:var(--surface); }
+.tab-content { display:none; max-width:1500px; margin:0 auto; padding:16px; }
+.tab-content.active { display:grid; grid-template-columns:290px 1fr 280px; gap:16px; min-height:calc(100vh - 155px); }
+@media (max-width:1100px) { .tab-content.active { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.card + .card { margin-top:12px; }
+.card h2 { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:8px; font-weight:700; }
+.card h3 { font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin-bottom:10px; font-weight:600; }
+.panel { display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+canvas.viewer { width:100%; border-radius:10px; background:#0a0a0f; cursor:crosshair; display:block; }
+.center-panel { display:flex; flex-direction:column; }
+.center-panel .card { display:flex; flex-direction:column; flex:1; }
+.concept-box { background:rgba(100,255,218,0.05); border-left:3px solid var(--teal); border-radius:0 8px 8px 0; padding:10px 12px; font-size:0.82rem; line-height:1.6; }
+.insight-callout { background:rgba(212,160,83,0.08); border-left:3px solid var(--amber); border-radius:0 8px 8px 0; padding:9px 12px; font-size:0.78rem; line-height:1.55; }
+.formula-line { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); background:rgba(0,0,0,0.28); border:1px solid var(--border); border-radius:6px; padding:8px 10px; line-height:1.7; text-align:center; }
+.slider-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.slider-row label { font-size:0.76rem; color:var(--muted); min-width:80px; font-family:'JetBrains Mono',monospace; }
+.slider-row input[type=range] { flex:1; accent-color:var(--teal); height:4px; cursor:pointer; }
+.slider-row .val { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--teal); min-width:40px; text-align:right; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.info-item { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.info-item .label { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:3px; }
+.info-item .value { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); }
+.info-item.wide { grid-column:1/-1; }
+.info-item.rose .value { color:var(--rose); }
+.info-item.amber .value { color:var(--amber); }
+.info-item.blue .value { color:var(--blue); }
+.info-item.purple .value { color:var(--purple); }
+.toggle-row { display:flex; align-items:center; gap:9px; font-size:0.8rem; color:var(--muted); }
+.toggle-row input[type=checkbox] { accent-color:var(--teal); width:15px; height:15px; cursor:pointer; }
+.preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.preset-btn { padding:7px 5px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--text); font-size:0.76rem; cursor:pointer; transition:all 0.2s; text-align:center; }
+.preset-btn:hover { border-color:var(--teal); background:var(--teal-dim); }
+.preset-btn.active { border-color:var(--teal); background:var(--teal-dim); color:var(--teal); }
+.section-divider { border:none; border-top:1px solid var(--border); margin:6px 0; }
+.thm-card { border-left:3px solid var(--purple); padding:10px 14px; background:rgba(167,139,250,0.05); border-radius:0 8px 8px 0; font-size:0.82rem; line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vector Spaces — Advanced Topics</h1>
+  <p>Dual spaces, quotients, tensors, Hilbert and Banach spaces, operators, and the spectral theorem</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('dual', event)">1 · Dual Space</button>
+  <button class="tab-btn" onclick="switchTab('quot', event)">2 · Quotient</button>
+  <button class="tab-btn" onclick="switchTab('sum', event)">3 · Direct Sum</button>
+  <button class="tab-btn" onclick="switchTab('tensor', event)">4 · Tensor Product</button>
+  <button class="tab-btn" onclick="switchTab('hilbert', event)">5 · Hilbert ℓ²</button>
+  <button class="tab-btn" onclick="switchTab('banach', event)">6 · Banach Lp</button>
+  <button class="tab-btn" onclick="switchTab('op', event)">7 · Operators</button>
+  <button class="tab-btn" onclick="switchTab('spec', event)">8 · Spectral Thm</button>
+  <button class="tab-btn" onclick="switchTab('riesz', event)">9 · Riesz</button>
+</div>
+
+<!-- TAB 1: DUAL -->
+<div id="tab-dual" class="tab-content active">
+  <div class="panel">
+    <div class="card"><h2>Dual space V*</h2>
+      <div class="concept-box">A <strong style="color:var(--teal)">covector</strong> φ ∈ V* is a linear map V → ℝ. On ℝ² it is a row (a, b), and its graph of constant values is a family of parallel lines: φ(v) = 0, 1, 2, …</div>
+      <div class="formula-line" style="margin-top:10px;">φ(v) = a·x + b·y</div>
+    </div>
+    <div class="card"><h3>Covector (a, b)</h3>
+      <div class="slider-row"><label>a</label><input type="range" id="d-a" min="-300" max="300" value="150" oninput="drawDual()"><span class="val" id="d-a-v">1.50</span></div>
+      <div class="slider-row"><label>b</label><input type="range" id="d-b" min="-300" max="300" value="80" oninput="drawDual()"><span class="val" id="d-b-v">0.80</span></div>
+      <div class="slider-row"><label>v x</label><input type="range" id="d-vx" min="-300" max="300" value="120" oninput="drawDual()"><span class="val" id="d-vx-v">1.20</span></div>
+      <div class="slider-row"><label>v y</label><input type="range" id="d-vy" min="-300" max="300" value="150" oninput="drawDual()"><span class="val" id="d-vy-v">1.50</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-dual" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Values</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">φ(v) = a·vₓ + b·vᵧ</div><div class="value" id="d-out">—</div></div>
+        <div class="info-item amber wide"><div class="label">ker φ (level set = 0)</div><div class="value">1-dim line</div></div>
+        <div class="info-item purple wide"><div class="label">dim V* = dim V</div><div class="value">2 = 2</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="thm-card"><strong style="color:var(--purple)">Theorem.</strong> In finite dimensions, V ≅ V** canonically: double dual gives you back the original.</div></div>
+  </div>
+</div>
+
+<!-- TAB 2: QUOTIENT -->
+<div id="tab-quot" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Quotient V/U</h2>
+      <div class="concept-box">Given a subspace U of V, the <strong style="color:var(--teal)">quotient V/U</strong> collapses U to a single point. Its elements are <em>cosets</em> v + U — parallel translates of U.</div>
+      <div class="formula-line" style="margin-top:10px;">v₁ ~ v₂ ⟺ v₁ − v₂ ∈ U</div>
+    </div>
+    <div class="card"><h3>U (a line) and cosets</h3>
+      <div class="slider-row"><label>U angle</label><input type="range" id="q-th" min="0" max="180" value="40" oninput="drawQuot()"><span class="val" id="q-th-v">40°</span></div>
+      <div class="slider-row"><label># cosets</label><input type="range" id="q-n" min="3" max="15" value="7" oninput="drawQuot()"><span class="val" id="q-n-v">7</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-quot" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Dimensions</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">dim V</div><div class="value">2</div></div>
+        <div class="info-item amber wide"><div class="label">dim U</div><div class="value">1</div></div>
+        <div class="info-item rose wide"><div class="label">dim V/U</div><div class="value">1</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="thm-card"><strong style="color:var(--purple)">First isomorphism.</strong> For any linear T: V → W, V / ker T ≅ im T.</div></div>
+  </div>
+</div>
+
+<!-- TAB 3: DIRECT SUM -->
+<div id="tab-sum" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Direct sum V ⊕ W</h2>
+      <div class="concept-box">V ⊕ W means every vector decomposes <em>uniquely</em> as v + w with v ∈ V, w ∈ W. This requires V ∩ W = {0}.</div>
+      <div class="formula-line" style="margin-top:10px;">dim(V ⊕ W) = dim V + dim W</div>
+    </div>
+    <div class="card"><h3>Two subspaces</h3>
+      <div class="slider-row"><label>V angle</label><input type="range" id="s-av" min="0" max="180" value="20" oninput="drawSum()"><span class="val" id="s-av-v">20°</span></div>
+      <div class="slider-row"><label>W angle</label><input type="range" id="s-aw" min="0" max="180" value="100" oninput="drawSum()"><span class="val" id="s-aw-v">100°</span></div>
+      <div class="slider-row"><label>x</label><input type="range" id="s-x" min="-300" max="300" value="160" oninput="drawSum()"><span class="val" id="s-x-v">1.60</span></div>
+      <div class="slider-row"><label>y</label><input type="range" id="s-y" min="-300" max="300" value="80" oninput="drawSum()"><span class="val" id="s-y-v">0.80</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-sum" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Decomposition</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">target vector</div><div class="value" id="ss-t">—</div></div>
+        <div class="info-item amber wide"><div class="label">component in V</div><div class="value" id="ss-v">—</div></div>
+        <div class="info-item rose wide"><div class="label">component in W</div><div class="value" id="ss-w">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: TENSOR -->
+<div id="tab-tensor" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Tensor product V ⊗ W</h2>
+      <div class="concept-box">V ⊗ W is the space whose basis is <em>all pairs</em> (eᵢ, fⱼ). A general element is a matrix; a <strong>rank-1</strong> element is an outer product vwᵀ.</div>
+      <div class="formula-line" style="margin-top:10px;">dim(V ⊗ W) = (dim V)(dim W)</div>
+    </div>
+    <div class="card"><h3>v and w</h3>
+      <div class="slider-row"><label>v₁</label><input type="range" id="t-v1" min="-300" max="300" value="150" oninput="drawTensor()"><span class="val" id="t-v1-v">1.50</span></div>
+      <div class="slider-row"><label>v₂</label><input type="range" id="t-v2" min="-300" max="300" value="80" oninput="drawTensor()"><span class="val" id="t-v2-v">0.80</span></div>
+      <div class="slider-row"><label>v₃</label><input type="range" id="t-v3" min="-300" max="300" value="-60" oninput="drawTensor()"><span class="val" id="t-v3-v">-0.60</span></div>
+      <div class="slider-row"><label>w₁</label><input type="range" id="t-w1" min="-300" max="300" value="100" oninput="drawTensor()"><span class="val" id="t-w1-v">1.00</span></div>
+      <div class="slider-row"><label>w₂</label><input type="range" id="t-w2" min="-300" max="300" value="-120" oninput="drawTensor()"><span class="val" id="t-w2-v">-1.20</span></div>
+      <div class="slider-row"><label>w₃</label><input type="range" id="t-w3" min="-300" max="300" value="70" oninput="drawTensor()"><span class="val" id="t-w3-v">0.70</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-tensor" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>v ⊗ w (= vwᵀ)</h3>
+      <div id="t-matrix" style="font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); background:rgba(0,0,0,0.28); padding:10px; border-radius:6px;"></div>
+      <div class="info-item amber wide" style="margin-top:8px;"><div class="label">rank</div><div class="value">1 (outer product)</div></div>
+    </div>
+    <div class="card"><div class="thm-card"><strong style="color:var(--purple)">Entanglement.</strong> A general element of V ⊗ W is a sum of outer products — not a single one. In QM this is exactly entanglement.</div></div>
+  </div>
+</div>
+
+<!-- TAB 5: HILBERT -->
+<div id="tab-hilbert" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Hilbert space ℓ²</h2>
+      <div class="concept-box">ℓ² = { (x₁, x₂, …) : Σ|xₙ|² &lt; ∞ }. It is the "infinite-dimensional ℝⁿ": an inner product, a norm, and — crucially — <strong>completeness</strong>.</div>
+      <div class="formula-line" style="margin-top:10px;">⟨x, y⟩ = Σ xₙ yₙ,  ‖x‖² = Σ|xₙ|²</div>
+    </div>
+    <div class="card"><h3>Fourier basis truncation</h3>
+      <div class="slider-row"><label>N terms</label><input type="range" id="h-n" min="1" max="50" value="10" oninput="drawHilbert()"><span class="val" id="h-n-v">10</span></div>
+      <div class="slider-row"><label>target</label><input type="range" id="h-t" min="0" max="3" value="0" oninput="drawHilbert()"><span class="val" id="h-t-v">□</span></div>
+      <div class="toggle-row"><input type="checkbox" id="h-err" onchange="drawHilbert()"><label for="h-err">Show residual</label></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-hilbert" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Parseval</h3>
+      <div class="formula-line">Σ|⟨f, eₙ⟩|² = ‖f‖²</div>
+      <div class="insight-callout" style="margin-top:8px;">For any orthonormal basis {eₙ}, the squared-length of a vector is the sum of squares of its Fourier coefficients.</div>
+    </div>
+    <div class="card"><h3>Coefficients</h3><div id="h-coefs" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--amber);line-height:1.6;max-height:200px;overflow-y:auto;"></div></div>
+  </div>
+</div>
+
+<!-- TAB 6: BANACH -->
+<div id="tab-banach" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Banach spaces Lᵖ</h2>
+      <div class="concept-box">A <strong style="color:var(--teal)">Banach space</strong> is a complete normed vector space. Lᵖ(Ω) = functions with Σ|f|ᵖ integrable. Only L² is a Hilbert space; the others lack an inner product but keep the norm.</div>
+      <div class="formula-line" style="margin-top:10px;">‖f‖_Lᵖ = (∫|f|ᵖ dx)^(1/p)</div>
+    </div>
+    <div class="card"><h3>p</h3>
+      <div class="slider-row"><label>p</label><input type="range" id="b-p" min="100" max="500" value="200" oninput="drawBanach()"><span class="val" id="b-p-v">2.00</span></div>
+      <div class="slider-row"><label>fn shape</label><input type="range" id="b-s" min="0" max="3" value="0" oninput="drawBanach()"><span class="val" id="b-s-v">□</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-banach" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Norms</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">‖f‖_Lᵖ</div><div class="value" id="b-np">—</div></div>
+        <div class="info-item amber wide"><div class="label">‖f‖_L²</div><div class="value" id="b-n2">—</div></div>
+        <div class="info-item rose wide"><div class="label">‖f‖_L∞</div><div class="value" id="b-ni">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="thm-card"><strong style="color:var(--purple)">Three pillars.</strong> Banach–Steinhaus (uniform boundedness), open mapping, and closed graph — the skeleton of functional analysis.</div></div>
+  </div>
+</div>
+
+<!-- TAB 7: OPERATORS -->
+<div id="tab-op" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Bounded linear operators</h2>
+      <div class="concept-box">An operator T: V → W is <strong style="color:var(--teal)">bounded</strong> if ‖Tv‖ ≤ C‖v‖. The smallest such C is the <em>operator norm</em> ‖T‖.</div>
+      <div class="formula-line" style="margin-top:10px;">‖T‖ = sup{‖Tv‖ : ‖v‖ = 1}</div>
+    </div>
+    <div class="card"><h3>A 2×2 operator</h3>
+      <div class="slider-row"><label>a</label><input type="range" id="o-a" min="-300" max="300" value="150" oninput="drawOp()"><span class="val" id="o-a-v">1.50</span></div>
+      <div class="slider-row"><label>b</label><input type="range" id="o-b" min="-300" max="300" value="80" oninput="drawOp()"><span class="val" id="o-b-v">0.80</span></div>
+      <div class="slider-row"><label>c</label><input type="range" id="o-c" min="-300" max="300" value="-40" oninput="drawOp()"><span class="val" id="o-c-v">-0.40</span></div>
+      <div class="slider-row"><label>d</label><input type="range" id="o-d" min="-300" max="300" value="120" oninput="drawOp()"><span class="val" id="o-d-v">1.20</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-op" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Invariants</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">‖T‖ (= σ_max)</div><div class="value" id="o-opn">—</div></div>
+        <div class="info-item amber wide"><div class="label">σ_min</div><div class="value" id="o-smin">—</div></div>
+        <div class="info-item rose wide"><div class="label">condition κ(T) = σ_max/σ_min</div><div class="value" id="o-kap">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="thm-card"><strong style="color:var(--purple)">Spectrum.</strong> σ(T) = {λ : (T − λI) is not invertible}. In finite dim this is just the eigenvalues; in infinite dim also continuous and residual spectrum.</div></div>
+  </div>
+</div>
+
+<!-- TAB 8: SPECTRAL -->
+<div id="tab-spec" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Spectral theorem</h2>
+      <div class="concept-box">A <strong style="color:var(--teal)">self-adjoint</strong> compact operator T on a Hilbert space has a countable orthonormal eigenbasis, with real eigenvalues λₙ → 0. Every vector is a series Σ⟨v, eₙ⟩ eₙ.</div>
+      <div class="formula-line" style="margin-top:10px;">T = Σ λₙ |eₙ⟩⟨eₙ|</div>
+    </div>
+    <div class="card"><h3>Symmetric matrix</h3>
+      <div class="slider-row"><label>a</label><input type="range" id="sp-a" min="-300" max="300" value="180" oninput="drawSpec()"><span class="val" id="sp-a-v">1.80</span></div>
+      <div class="slider-row"><label>b</label><input type="range" id="sp-b" min="-300" max="300" value="90" oninput="drawSpec()"><span class="val" id="sp-b-v">0.90</span></div>
+      <div class="slider-row"><label>d</label><input type="range" id="sp-d" min="-300" max="300" value="70" oninput="drawSpec()"><span class="val" id="sp-d-v">0.70</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-spec" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Eigenvalues / vectors</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">λ₁</div><div class="value" id="sp-l1">—</div></div>
+        <div class="info-item amber wide"><div class="label">λ₂</div><div class="value" id="sp-l2">—</div></div>
+        <div class="info-item rose wide"><div class="label">e₁</div><div class="value" id="sp-e1">—</div></div>
+        <div class="info-item blue wide"><div class="label">e₂</div><div class="value" id="sp-e2">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="thm-card">The big canvas shows ellipse {Tv : ‖v‖ = 1}. Its principal axes are the eigenvectors; semi-axis lengths are |λᵢ|.</div></div>
+  </div>
+</div>
+
+<!-- TAB 9: RIESZ -->
+<div id="tab-riesz" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Riesz representation</h2>
+      <div class="concept-box">In a <strong style="color:var(--teal)">Hilbert space</strong> H, every continuous linear functional φ: H → ℝ is of the form φ(v) = ⟨v, y⟩ for a unique y ∈ H.</div>
+      <div class="formula-line" style="margin-top:10px;">φ ↔ y :  φ(v) = ⟨v, y⟩</div>
+    </div>
+    <div class="card"><h3>Pick a functional</h3>
+      <div class="preset-grid" id="r-presets"></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-riesz" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Representer</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">y such that φ(v) = ⟨v, y⟩</div><div class="value" id="r-y">—</div></div>
+        <div class="info-item amber wide"><div class="label">‖φ‖ = ‖y‖</div><div class="value" id="r-yn">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="thm-card"><strong style="color:var(--purple)">Consequence.</strong> H ≅ H* — a Hilbert space is self-dual. This fails in Banach spaces generally, and is what makes ℓ² (and L²) so special.</div></div>
+  </div>
+</div>
+
+<script>
+/* ============ helpers ============ */
+function switchTab(id, ev) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  ev.currentTarget.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  setTimeout(() => drawAll(id), 0);
+}
+function fit(c){ const r=c.getBoundingClientRect(); c.width=r.width; c.height=Math.max(r.height,440); }
+function axes(ctx,w,h,cx,cy,s){ ctx.strokeStyle="rgba(255,255,255,0.06)"; ctx.lineWidth=1; for (let i=-20;i<=20;i++){ctx.beginPath();ctx.moveTo(cx+i*s,0);ctx.lineTo(cx+i*s,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,cy-i*s);ctx.lineTo(w,cy-i*s);ctx.stroke();} ctx.strokeStyle="#44445a"; ctx.lineWidth=1.5; ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(w,cy);ctx.stroke(); ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke(); }
+function arrow(ctx,x1,y1,x2,y2,c,wd=2){ ctx.strokeStyle=c; ctx.fillStyle=c; ctx.lineWidth=wd; ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); const a=Math.atan2(y2-y1,x2-x1); ctx.beginPath();ctx.moveTo(x2,y2); ctx.lineTo(x2-9*Math.cos(a-0.4),y2-9*Math.sin(a-0.4)); ctx.lineTo(x2-9*Math.cos(a+0.4),y2-9*Math.sin(a+0.4)); ctx.closePath(); ctx.fill(); }
+function drawAll(id){ ({dual:drawDual,quot:drawQuot,sum:drawSum,tensor:drawTensor,hilbert:drawHilbert,banach:drawBanach,op:drawOp,spec:drawSpec,riesz:drawRiesz}[id]||function(){})(); }
+
+/* ============ DUAL ============ */
+function drawDual() {
+  const c=document.getElementById('cv-dual'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=60;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,cx,cy,s);
+  const a=+document.getElementById('d-a').value/100, b=+document.getElementById('d-b').value/100;
+  const vx=+document.getElementById('d-vx').value/100, vy=+document.getElementById('d-vy').value/100;
+  ['d-a','d-b','d-vx','d-vy'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  // level sets of φ = k: a x + b y = k
+  const nrm = Math.hypot(a,b) || 1;
+  for (let k=-6;k<=6;k++) {
+    ctx.strokeStyle = k===0 ? "rgba(255,107,157,0.9)" : "rgba(100,255,218,0.35)";
+    ctx.lineWidth = k===0 ? 2.2 : 1;
+    const d = k/nrm; // offset along (a,b)/|ab|
+    const ex = a/nrm, ey = b/nrm;
+    const perp = [-ey, ex];
+    const p0 = [cx + (d*ex + 20*perp[0])*s, cy - (d*ey + 20*perp[1])*s];
+    const p1 = [cx + (d*ex - 20*perp[0])*s, cy - (d*ey - 20*perp[1])*s];
+    ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
+    if (Math.abs(k) < 4) { ctx.fillStyle="rgba(100,255,218,0.6)"; ctx.font="11px 'JetBrains Mono'"; ctx.fillText(k, cx+(d*ex)*s+5, cy-(d*ey)*s-5); }
+  }
+  // gradient of φ = (a, b)
+  arrow(ctx,cx,cy,cx+a*s,cy-b*s,"#d4a053",3);
+  // test vector
+  arrow(ctx,cx,cy,cx+vx*s,cy-vy*s,"#60a5fa",3);
+  ctx.fillStyle="#d4a053"; ctx.font="13px 'DM Sans'"; ctx.fillText("∇φ = (a,b)", cx+a*s+6, cy-b*s-4);
+  ctx.fillStyle="#60a5fa"; ctx.fillText("v", cx+vx*s+6, cy-vy*s-4);
+  document.getElementById('d-out').textContent = (a*vx + b*vy).toFixed(3);
+}
+
+/* ============ QUOTIENT ============ */
+function drawQuot() {
+  const c=document.getElementById('cv-quot'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=55;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,cx,cy,s);
+  const th=+document.getElementById('q-th').value*Math.PI/180;
+  const n=+document.getElementById('q-n').value;
+  document.getElementById('q-th-v').textContent=(th*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('q-n-v').textContent=n;
+  const dx=Math.cos(th), dy=Math.sin(th);
+  const nx=-dy, ny=dx;
+  // draw cosets: parallel lines
+  const half = (n-1)/2;
+  for (let i=-half;i<=half;i++) {
+    const col = i===0 ? "#ff6b9d" : `hsl(${180+i*25}, 65%, 65%)`;
+    ctx.strokeStyle = col; ctx.lineWidth = i===0 ? 3 : 2;
+    const off = i*0.9;
+    const p0x = cx + (off*nx*s - 10*dx*s), p0y = cy - (off*ny*s - 10*dy*s);
+    const p1x = cx + (off*nx*s + 10*dx*s), p1y = cy - (off*ny*s + 10*dy*s);
+    ctx.beginPath(); ctx.moveTo(p0x,p0y); ctx.lineTo(p1x,p1y); ctx.stroke();
+  }
+  // quotient axis: orthogonal direction, labelled
+  ctx.strokeStyle="rgba(212,160,83,0.5)"; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(cx-6*nx*s,cy+6*ny*s); ctx.lineTo(cx+6*nx*s,cy-6*ny*s); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#d4a053"; ctx.font="13px 'DM Sans'"; ctx.fillText("V / U", cx+5*nx*s+6, cy-5*ny*s);
+  ctx.fillStyle="#ff6b9d"; ctx.fillText("U = 0 + U", cx+8*dx*s-60, cy-8*dy*s+5);
+}
+
+/* ============ DIRECT SUM ============ */
+function drawSum() {
+  const c=document.getElementById('cv-sum'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=55;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,cx,cy,s);
+  const av=+document.getElementById('s-av').value*Math.PI/180;
+  const aw=+document.getElementById('s-aw').value*Math.PI/180;
+  const tx=+document.getElementById('s-x').value/100, ty=+document.getElementById('s-y').value/100;
+  document.getElementById('s-av-v').textContent=(av*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('s-aw-v').textContent=(aw*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('s-x-v').textContent=tx.toFixed(2);
+  document.getElementById('s-y-v').textContent=ty.toFixed(2);
+  const V=[Math.cos(av),Math.sin(av)], W=[Math.cos(aw),Math.sin(aw)];
+  // V and W as lines
+  ctx.strokeStyle="rgba(212,160,83,0.9)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx-10*V[0]*s,cy+10*V[1]*s); ctx.lineTo(cx+10*V[0]*s,cy-10*V[1]*s); ctx.stroke();
+  ctx.strokeStyle="rgba(255,107,157,0.9)";
+  ctx.beginPath(); ctx.moveTo(cx-10*W[0]*s,cy+10*W[1]*s); ctx.lineTo(cx+10*W[0]*s,cy-10*W[1]*s); ctx.stroke();
+  ctx.fillStyle="#d4a053"; ctx.font="13px 'DM Sans'"; ctx.fillText("V", cx+6*V[0]*s+8, cy-6*V[1]*s);
+  ctx.fillStyle="#ff6b9d"; ctx.fillText("W", cx+6*W[0]*s+8, cy-6*W[1]*s);
+  // decompose (tx, ty) = αV + βW;  solve 2x2
+  const det = V[0]*W[1] - V[1]*W[0];
+  if (Math.abs(det) < 1e-4) { document.getElementById('ss-v').textContent="(degenerate)"; return; }
+  const alpha = (tx*W[1] - ty*W[0]) / det;
+  const beta  = (-tx*V[1] + ty*V[0]) / det;
+  const pV = [V[0]*alpha, V[1]*alpha], pW = [W[0]*beta, W[1]*beta];
+  // parallelogram
+  ctx.setLineDash([4,4]); ctx.strokeStyle="rgba(100,255,218,0.7)";
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+pV[0]*s, cy-pV[1]*s);
+  ctx.lineTo(cx+tx*s, cy-ty*s);
+  ctx.lineTo(cx+pW[0]*s, cy-pW[1]*s);
+  ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  arrow(ctx,cx,cy,cx+pV[0]*s,cy-pV[1]*s,"#d4a053",3);
+  arrow(ctx,cx,cy,cx+pW[0]*s,cy-pW[1]*s,"#ff6b9d",3);
+  arrow(ctx,cx,cy,cx+tx*s,cy-ty*s,"#64ffda",3);
+  document.getElementById('ss-t').textContent=`(${tx.toFixed(2)}, ${ty.toFixed(2)})`;
+  document.getElementById('ss-v').textContent=`(${pV[0].toFixed(2)}, ${pV[1].toFixed(2)})`;
+  document.getElementById('ss-w').textContent=`(${pW[0].toFixed(2)}, ${pW[1].toFixed(2)})`;
+}
+
+/* ============ TENSOR ============ */
+function drawTensor() {
+  const c=document.getElementById('cv-tensor'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const v=[+document.getElementById('t-v1').value/100,+document.getElementById('t-v2').value/100,+document.getElementById('t-v3').value/100];
+  const wv=[+document.getElementById('t-w1').value/100,+document.getElementById('t-w2').value/100,+document.getElementById('t-w3').value/100];
+  ['t-v1','t-v2','t-v3','t-w1','t-w2','t-w3'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  const M = v.map(vi => wv.map(wj => vi*wj));
+  const maxA = Math.max(...M.flat().map(Math.abs), 0.01);
+  const cell = Math.min(w/(3+3), h/(3+2)) * 0.9;
+  const gx = w/2 - cell*1.5, gy = h/2 - cell*1.5;
+  // heatmap
+  for (let i=0;i<3;i++) for (let j=0;j<3;j++) {
+    const val = M[i][j], a = val/maxA;
+    const col = a >= 0 ? `rgba(100,255,218,${Math.abs(a)*0.75+0.1})` : `rgba(255,107,157,${Math.abs(a)*0.75+0.1})`;
+    ctx.fillStyle = col;
+    ctx.fillRect(gx + j*cell, gy + i*cell, cell-3, cell-3);
+    ctx.fillStyle = "#e0e0e8"; ctx.font = `${cell*0.22}px 'JetBrains Mono'`; ctx.textAlign="center";
+    ctx.fillText(val.toFixed(2), gx + j*cell + cell/2, gy + i*cell + cell/2 + 6);
+  }
+  ctx.textAlign="left";
+  // labels v and w as arrows on sides
+  ctx.fillStyle="#64ffda"; ctx.font="13px 'DM Sans'";
+  ctx.fillText("v (rows)", gx - 90, gy + cell*1.5);
+  ctx.fillStyle="#ff6b9d"; ctx.fillText("wᵀ (columns)", gx + cell*1.2, gy - 12);
+  // bars for v
+  for (let i=0;i<3;i++) {
+    const vv = v[i]/Math.max(...v.map(Math.abs),0.01);
+    ctx.fillStyle = vv>=0 ? "#64ffda" : "#ff6b9d";
+    ctx.fillRect(gx - 40, gy + i*cell + cell/2 - 8, vv*30, 16);
+  }
+  for (let j=0;j<3;j++) {
+    const ww = wv[j]/Math.max(...wv.map(Math.abs),0.01);
+    ctx.fillStyle = ww>=0 ? "#ff6b9d" : "#60a5fa";
+    ctx.fillRect(gx + j*cell + cell/2 - 8, gy - 40, 16, ww*30);
+  }
+  document.getElementById('t-matrix').innerHTML = M.map(r => r.map(x => x.toFixed(2).padStart(7)).join(' ')).join('<br>');
+}
+
+/* ============ HILBERT ============ */
+function targetFn(t, kind) {
+  if (kind===0) return (t%1 < 0.5) ? 1 : -1;                       // square
+  if (kind===1) return 2*(t - Math.floor(t)) - 1;                   // sawtooth
+  if (kind===2) { const y = 4*Math.abs(t - Math.floor(t) - 0.5)-1; return y; } // triangle
+  return Math.sign(Math.sin(2*Math.PI*t))*(Math.abs(Math.sin(2*Math.PI*t*3))); // spiky
+}
+function drawHilbert() {
+  const c=document.getElementById('cv-hilbert'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  const N=+document.getElementById('h-n').value, kind=+document.getElementById('h-t').value;
+  document.getElementById('h-n-v').textContent=N;
+  document.getElementById('h-t-v').textContent=["square","saw","triangle","spiky"][kind];
+  ctx.clearRect(0,0,w,h);
+  // axes
+  const padL=50, padR=20, padT=30, padB=40;
+  const gw=w-padL-padR, gh=h-padT-padB;
+  const cy=padT+gh/2;
+  ctx.strokeStyle="#44445a"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(padL,cy); ctx.lineTo(padL+gw,cy); ctx.stroke();
+  // target
+  const M = 600;
+  const samples = Array.from({length:M}, (_,i) => targetFn(i/M, kind));
+  ctx.strokeStyle="rgba(200,200,220,0.4)"; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for (let i=0;i<M;i++){ const x=padL+i/M*gw, y=cy-samples[i]*gh*0.4; if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke();
+  // fourier coefficients
+  const a = [], b = [];
+  for (let n=1;n<=N;n++) {
+    let an=0, bn=0;
+    for (let i=0;i<M;i++){ an+=samples[i]*Math.cos(2*Math.PI*n*i/M); bn+=samples[i]*Math.sin(2*Math.PI*n*i/M); }
+    a.push(2*an/M); b.push(2*bn/M);
+  }
+  // approximation
+  ctx.strokeStyle="#64ffda"; ctx.lineWidth=2;
+  ctx.beginPath();
+  for (let i=0;i<M;i++){
+    const t=i/M; let y=0;
+    for (let n=0;n<N;n++) y += a[n]*Math.cos(2*Math.PI*(n+1)*t) + b[n]*Math.sin(2*Math.PI*(n+1)*t);
+    const px=padL+t*gw, py=cy-y*gh*0.4;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  if (document.getElementById('h-err').checked) {
+    ctx.strokeStyle="rgba(255,107,157,0.7)"; ctx.lineWidth=1.2;
+    ctx.beginPath();
+    for (let i=0;i<M;i++){
+      const t=i/M; let y=0;
+      for (let n=0;n<N;n++) y += a[n]*Math.cos(2*Math.PI*(n+1)*t) + b[n]*Math.sin(2*Math.PI*(n+1)*t);
+      const px=padL+t*gw, py=cy-(samples[i]-y)*gh*0.4;
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  }
+  document.getElementById('h-coefs').innerHTML = a.map((an,i) => `a<sub>${i+1}</sub> = ${an.toFixed(3)}, b<sub>${i+1}</sub> = ${b[i].toFixed(3)}`).slice(0, 24).join('<br>');
+}
+
+/* ============ BANACH ============ */
+function drawBanach() {
+  const c=document.getElementById('cv-banach'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  const p=+document.getElementById('b-p').value/100, s=+document.getElementById('b-s').value;
+  document.getElementById('b-p-v').textContent=p.toFixed(2);
+  document.getElementById('b-s-v').textContent=["square","smooth","spike","step"][s];
+  ctx.clearRect(0,0,w,h);
+  const padL=50, padR=20, padT=30, padB=30;
+  const gw=w-padL-padR, gh=h-padT-padB, cy=padT+gh/2;
+  ctx.strokeStyle="#44445a"; ctx.beginPath(); ctx.moveTo(padL,cy); ctx.lineTo(padL+gw,cy); ctx.stroke();
+  const M=400;
+  function f(t){
+    if (s===0) return (t>0.3 && t<0.7) ? 1 : 0;
+    if (s===1) return Math.sin(Math.PI*t);
+    if (s===2) return Math.max(0, 1 - 20*Math.abs(t-0.5));
+    return t < 0.5 ? 1 : 0;
+  }
+  ctx.strokeStyle="#64ffda"; ctx.lineWidth=2;
+  ctx.beginPath();
+  for (let i=0;i<M;i++){ const t=i/M, y=f(t); const px=padL+t*gw, py=cy-y*gh*0.4; if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+  ctx.stroke();
+  let np=0, n2=0, ni=0;
+  for (let i=0;i<M;i++){ const y=Math.abs(f(i/M)); np += Math.pow(y,p)/M; n2 += y*y/M; ni = Math.max(ni, y); }
+  document.getElementById('b-np').textContent = Math.pow(np, 1/p).toFixed(3);
+  document.getElementById('b-n2').textContent = Math.sqrt(n2).toFixed(3);
+  document.getElementById('b-ni').textContent = ni.toFixed(3);
+  ctx.fillStyle="#d4a053"; ctx.font="13px 'JetBrains Mono'"; ctx.fillText(`f`, padL+gw+5, cy);
+}
+
+/* ============ OP ============ */
+function drawOp() {
+  const c=document.getElementById('cv-op'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=90;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,cx,cy,s);
+  const a=+document.getElementById('o-a').value/100, b=+document.getElementById('o-b').value/100;
+  const cc=+document.getElementById('o-c').value/100, d=+document.getElementById('o-d').value/100;
+  ['o-a','o-b','o-c','o-d'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  // unit circle
+  ctx.strokeStyle="rgba(100,255,218,0.4)"; ctx.lineWidth=1.2;
+  ctx.beginPath();
+  for (let i=0;i<=360;i++){ const th=i*Math.PI/180; const x=Math.cos(th), y=Math.sin(th); const px=cx+x*s, py=cy-y*s; if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); } ctx.stroke();
+  // image ellipse
+  ctx.strokeStyle="#ff6b9d"; ctx.lineWidth=2.5; ctx.fillStyle="rgba(255,107,157,0.08)";
+  ctx.beginPath();
+  for (let i=0;i<=360;i++){ const th=i*Math.PI/180; const x=Math.cos(th), y=Math.sin(th); const tx=a*x+b*y, ty=cc*x+d*y; const px=cx+tx*s, py=cy-ty*s; if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); } ctx.closePath(); ctx.fill(); ctx.stroke();
+  // singular values via eigenvalues of TᵀT
+  const AtA = [[a*a+cc*cc, a*b+cc*d],[a*b+cc*d, b*b+d*d]];
+  const tr = AtA[0][0]+AtA[1][1], det = AtA[0][0]*AtA[1][1]-AtA[0][1]*AtA[1][0];
+  const disc = Math.max(0, tr*tr - 4*det);
+  const l1 = (tr+Math.sqrt(disc))/2, l2 = (tr-Math.sqrt(disc))/2;
+  const smax = Math.sqrt(Math.max(l1,0)), smin = Math.sqrt(Math.max(l2,0));
+  document.getElementById('o-opn').textContent = smax.toFixed(3);
+  document.getElementById('o-smin').textContent = smin.toFixed(3);
+  document.getElementById('o-kap').textContent = smin > 1e-6 ? (smax/smin).toFixed(3) : "∞";
+  ctx.fillStyle="#64ffda"; ctx.font="13px 'DM Sans'"; ctx.fillText("{v : ‖v‖=1}", cx+s+5, cy-s);
+  ctx.fillStyle="#ff6b9d"; ctx.fillText("T({v : ‖v‖=1})", cx+5, cy+s+18);
+}
+
+/* ============ SPEC ============ */
+function drawSpec() {
+  const c=document.getElementById('cv-spec'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=90;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,cx,cy,s);
+  const a=+document.getElementById('sp-a').value/100, b=+document.getElementById('sp-b').value/100, d=+document.getElementById('sp-d').value/100;
+  ['sp-a','sp-b','sp-d'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  // eigenvalues of symmetric [[a,b],[b,d]]
+  const tr=a+d, det=a*d-b*b;
+  const disc = tr*tr - 4*det;
+  const l1 = (tr+Math.sqrt(disc))/2, l2 = (tr-Math.sqrt(disc))/2;
+  function eigvec(l){ if (Math.abs(b)>1e-6){ const v=[l-d, b]; const n=Math.hypot(v[0],v[1]); return [v[0]/n, v[1]/n]; } return l===a?[1,0]:[0,1]; }
+  const e1 = eigvec(l1), e2 = eigvec(l2);
+  // image ellipse
+  ctx.strokeStyle="#ff6b9d"; ctx.lineWidth=2.5; ctx.fillStyle="rgba(255,107,157,0.1)";
+  ctx.beginPath();
+  for (let i=0;i<=360;i++){ const th=i*Math.PI/180; const x=Math.cos(th), y=Math.sin(th); const tx=a*x+b*y, ty=b*x+d*y; const px=cx+tx*s, py=cy-ty*s; if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // eigenaxes
+  arrow(ctx,cx,cy,cx+e1[0]*l1*s,cy-e1[1]*l1*s,"#64ffda",3);
+  arrow(ctx,cx,cy,cx+e2[0]*l2*s,cy-e2[1]*l2*s,"#d4a053",3);
+  ctx.fillStyle="#64ffda"; ctx.font="14px 'DM Sans'"; ctx.fillText(`λ₁e₁ = ${l1.toFixed(2)}`, cx+e1[0]*l1*s+8, cy-e1[1]*l1*s);
+  ctx.fillStyle="#d4a053"; ctx.fillText(`λ₂e₂ = ${l2.toFixed(2)}`, cx+e2[0]*l2*s+8, cy-e2[1]*l2*s);
+  document.getElementById('sp-l1').textContent = l1.toFixed(3);
+  document.getElementById('sp-l2').textContent = l2.toFixed(3);
+  document.getElementById('sp-e1').textContent = `(${e1[0].toFixed(2)}, ${e1[1].toFixed(2)})`;
+  document.getElementById('sp-e2').textContent = `(${e2[0].toFixed(2)}, ${e2[1].toFixed(2)})`;
+}
+
+/* ============ RIESZ ============ */
+const RIESZ_PRESETS = [
+  { n:"φ(v) = 2vₓ + vᵧ",       y:[2,1] },
+  { n:"φ(v) = vₓ − 3vᵧ",       y:[1,-3] },
+  { n:"φ(v) = vₓ",             y:[1,0] },
+  { n:"φ(v) = 0·v  (zero functional)", y:[0,0] }
+];
+let rieszIdx = 0;
+function renderRiesz() {
+  document.getElementById('r-presets').innerHTML = RIESZ_PRESETS.map((p,i) => `<button class="preset-btn ${i===0?'active':''}" onclick="pickRiesz(${i}, event)">${p.n}</button>`).join('');
+}
+function pickRiesz(i, ev) {
+  rieszIdx = i;
+  document.querySelectorAll('#r-presets .preset-btn').forEach(b => b.classList.remove('active'));
+  ev.currentTarget.classList.add('active');
+  drawRiesz();
+}
+function drawRiesz() {
+  const c=document.getElementById('cv-riesz'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=70;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,cx,cy,s);
+  const y = RIESZ_PRESETS[rieszIdx].y;
+  // level sets of φ: y·v = k
+  const nrm = Math.hypot(y[0],y[1]) || 1e-6;
+  const ex = y[0]/nrm, ey = y[1]/nrm, perp=[-ey, ex];
+  for (let k=-6;k<=6;k++) {
+    ctx.strokeStyle = k===0 ? "rgba(100,255,218,0.6)" : "rgba(96,165,250,0.3)"; ctx.lineWidth = k===0 ? 2.2 : 1;
+    const d = k/nrm;
+    const p0x=cx+(d*ex+20*perp[0])*s, p0y=cy-(d*ey+20*perp[1])*s;
+    const p1x=cx+(d*ex-20*perp[0])*s, p1y=cy-(d*ey-20*perp[1])*s;
+    ctx.beginPath(); ctx.moveTo(p0x,p0y); ctx.lineTo(p1x,p1y); ctx.stroke();
+  }
+  arrow(ctx,cx,cy,cx+y[0]*s,cy-y[1]*s,"#ff6b9d",3);
+  ctx.fillStyle="#ff6b9d"; ctx.font="14px 'DM Sans'"; ctx.fillText(`y = (${y[0]}, ${y[1]})`, cx+y[0]*s+8, cy-y[1]*s);
+  document.getElementById('r-y').textContent = `(${y[0]}, ${y[1]})`;
+  document.getElementById('r-yn').textContent = nrm.toFixed(3);
+}
+
+renderRiesz();
+setTimeout(() => { drawDual(); drawQuot(); drawSum(); drawTensor(); drawHilbert(); drawBanach(); drawOp(); drawSpec(); drawRiesz(); }, 50);
+window.addEventListener('resize', () => { const active = document.querySelector('.tab-content.active').id.replace('tab-',''); drawAll(active); });
+</script>
+</body>
+</html>
